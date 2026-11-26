@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "404248340310",
+    "firebase_url": "https://qrapp-b8d1c-default-rtdb.firebaseio.com",
+    "project_id": "qrapp-b8d1c",
+    "storage_bucket": "qrapp-b8d1c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:404248340310:android:8369077b9b5028f55498f7",
+        "android_client_info": {
+          "package_name": "com.s92076296.qrApp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWuGYlzbHZjGbtIIHKPLgyAhIQWwumenU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
