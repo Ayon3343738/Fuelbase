@@ -235,21 +235,16 @@ export default function AddTransaction() {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={28} />
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={28} color="#FFFFFF" />
+        </TouchableOpacity>
         <View style={styles.header}>
           <Text style={styles.title}>Add Transaction</Text>
 
@@ -543,5 +538,8 @@ const styles = StyleSheet.create({
   backBtn: {
     position: "absolute",
     left: 20,
+  },
+  backButton: {
+    padding: 5,
   },
 });

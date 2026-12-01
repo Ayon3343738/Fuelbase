@@ -377,13 +377,7 @@ export default function FuelQuotaScreen() {
     return (
       <SafeAreaView style={[styles.container, styles.centered]}>
         <Text style={styles.loadingText}>{quotaError}</Text>
-
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ marginTop: 20 }}
-        >
-          <Text style={styles.loadingText}>Go back</Text>
-        </TouchableOpacity>
+        Create use case diagrams
       </SafeAreaView>
     );
   }
@@ -395,8 +389,13 @@ export default function FuelQuotaScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backButton}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/main");
+            }
+          }}
         >
           <Ionicons name="arrow-back" size={28} color="#FFFFFF" />
         </TouchableOpacity>
