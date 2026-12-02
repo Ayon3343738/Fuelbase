@@ -1,258 +1,176 @@
-import React from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import { usePathname, useRouter } from "expo-router";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   SafeAreaView,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-const COLORS = {
-    yellow: '#FFC107',
-  yellowLight: '#FFF3CD',
-  yellowDark: '#B8860B',
-  red: '#E53935',
-  redLight: '#FDE8E7',
-  redDark: '#8E1C1C',
-  white: '#FFFFFF',
+// Change these routes to match your real files in the app folder
+const NAV_ITEMS = [
+  { label: "Home", icon: "home", route: "/" },
+  { label: "Stations", icon: "location", route: "/Stations" },
+  { label: "History", icon: "time", route: "/History" },
+  { label: "Profile", icon: "person", route: "/ProfileScreen" },
+];
 
-  
-};
-
-export default function HomeScreen() {
+export default function MainScreen() {
   const router = useRouter();
+  const pathname = usePathname();
+
+  const username = "name";
+  const remainingQuata = 20.0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-
-        {/* Greeting */}
-        <Text style={styles.greeting}>
-          Hello, Name
-        </Text>
-
-        {/* Remaining Quota Card */}
-        <View style={[styles.card, styles.quotaCard]}>
-          <View style={styles.quotaTextWrap}>
-            <Text style={styles.cardLabel}>
-              Remaining Quota
-            </Text>
-
-            <Text style={styles.quotaValue}>
-              20.00 L
-            </Text>
-          </View>
-
-          <View style={styles.quotaIconWrap}>
-            <Ionicons
-              name="water"
-              size={26}
-              color={COLORS.yellow}
-            />
-          </View>
+      <StatusBar barStyle="light-content" backgroundColor="#E00000" />
+      <View style={styles.contain}>
+        <View style={styles.header}>
+          <Text style={styles.greeting}>Hello, {username}</Text>
         </View>
 
-        {/* Add Transaction Card */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={[styles.card, styles.transactionCard]}
-          onPress={() => router.push('/Login')}
-        >
-          <Text style={styles.transactionLabel}>
-            Add Transaction
-          </Text>
-
-          <View style={styles.transactionIconCircle}>
-            <Ionicons
-              name="swap-horizontal"
-              size={22}
-              color={COLORS.white}
-            />
+        <View style={styles.content}>
+          <View style={styles.quotacard}>
+            <Text style={styles.quatatitle}>Remaining Quota</Text>
+            <Text>{remainingQuata.toFixed(2)}L</Text>
           </View>
-        </TouchableOpacity>
 
-        {/* Spacer */}
-        <View style={styles.spacer} />
+          <TouchableOpacity
+            style={styles.trancard}
+            activeOpacity={0.8}
+            onPress={() => router.push("/Login")}
+          >
+            <Text style={styles.tranText}>Add Transaction</Text>
+            <View style={styles.tranIcon}>
+              <Ionicons name="swap-horizontal" size={40} color="#FFFFFF" />
+            </View>
+          </TouchableOpacity>
+        </View>
 
-        {/* Bottom Navigation */}
-        <View style={styles.bottomNav}>
-
-          <NavButton
-            icon="home"
-            label="Home"
-            active
-            onPress={() => router.push('/')}
-          />
-
-          <NavButton
-            icon="location"
-            label="Maps"
-            onPress={() => router.push('/Login')}
-          />
-
-          <NavButton
-            icon="pie-chart"
-            label="Transactions"
-            onPress={() =>
-              router.push('/Login')
-            }
-          />
-
-          <NavButton
-            icon="person"
-            label="Profile"
-            onPress={() => router.push('/Login')}
-          />
-
+        <View style={styles.bottnav}>
+          {NAV_ITEMS.map((item) => {
+            const isActive = pathname === item.route;
+            return (
+              <TouchableOpacity
+                key={item.label}
+                style={[styles.navItem, isActive && styles.navItemActive]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  if (!isActive) router.push(item.route);
+                }}
+              >
+                <Ionicons
+                  name={isActive ? item.icon : `${item.icon}-outline`}
+                  size={36}
+                  color={isActive ? "#E00000" : "#FFFFFF"}
+                />
+                <Text
+                  style={[styles.navText, isActive && styles.navTextActive]}
+                >
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
     </SafeAreaView>
   );
 }
 
-function NavButton({
-  icon,
-  label,
-  active = false,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-}) {
-  const color = active
-    ? COLORS.red
-    : COLORS.yellowDark;
-
-  return (
-    <TouchableOpacity
-      style={styles.navButton}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <Ionicons
-        name={icon}
-        size={22}
-        color={color}
-      />
-
-      <Text
-        style={[
-          styles.navLabel,
-          { color: color },
-        ]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: "#E00000",
   },
-
-  container: {
+  contain: {
     flex: 1,
+    backgroundColor: "#E00000",
     paddingHorizontal: 20,
-    paddingTop: 16,
   },
-
+  header: {
+    height: 120,
+    justifyContent: "center",
+    paddingLeft: 25,
+    paddingTop: 15,
+  },
   greeting: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.redDark,
-    marginBottom: 20,
+    color: "#FFFFFF",
+    fontSize: 38,
+    fontWeight: "700",
   },
-
-  card: {
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  content: {
+    flex: 1,
+    paddingTop: 65,
   },
-
-  quotaCard: {
-    backgroundColor: COLORS.yellowLight,
-    borderWidth: 1,
-    borderColor: COLORS.yellow,
+  quotacard: {
+    backgroundColor: "#FFFFFF",
+    height: 145,
+    borderRadius: 25,
+    paddingHorizontal: 30,
+    justifyContent: "center",
+    marginBottom: 25,
   },
-
-  quotaTextWrap: {
+  quatatitle: {
+    color: "#C90000",
+    fontSize: 26,
+    fontWeight: "700",
+    marginBottom: 7,
+  },
+  trancard: {
+    backgroundColor: "#FFFFFF",
+    height: 145,
+    borderRadius: 25,
+    paddingHorizontal: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  tranText: {
+    color: "#C90000",
+    fontSize: 26,
+    fontWeight: "700",
     flexShrink: 1,
   },
-
-  cardLabel: {
-    fontSize: 15,
-    color: COLORS.yellowDark,
-    marginBottom: 6,
+  tranIcon: {
+    width: 65,
+    height: 65,
+    borderRadius: 33,
+    backgroundColor: "#E00000",
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 10,
   },
-
-  quotaValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: COLORS.yellowDark,
+  bottnav: {
+    height: 95,
+    backgroundColor: "#E00000",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 5,
+    paddingBottom: 5,
   },
-
-  quotaIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  transactionCard: {
-    backgroundColor: COLORS.redLight,
-    borderWidth: 1,
-    borderColor: COLORS.red,
-  },
-
-  transactionLabel: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: COLORS.redDark,
-  },
-
-  transactionIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.red,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  spacer: {
+  navItem: {
     flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    marginHorizontal: 4,
+    borderRadius: 18,
   },
-
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.yellowLight,
-    paddingTop: 10,
-    paddingBottom: 8,
+  navItemActive: {
+    backgroundColor: "#FFFFFF", // white pill behind the active tab
   },
-
-  navButton: {
-    flex: 1,
-    alignItems: 'center',
-  },
-
-  navLabel: {
-    fontSize: 11,
-    textAlign: 'center',
+  navText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
     marginTop: 4,
+  },
+  navTextActive: {
+    color: "#E00000",
+    fontWeight: "700",
   },
 });

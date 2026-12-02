@@ -1,4 +1,21 @@
-import { useState } from "react";
+
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { onAuthStateChanged } from "firebase/auth";
+import {
+  addDoc,
+  collection,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  where,
+} from "firebase/firestore";
+import { useEffect, useState } from "react";
+import * as Location from "expo-location";
+
+import TransactionDatePicker from "../components/TransactionDatePicker";
+import TransactionMap from "../components/TransactionMap";
+
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,32 +28,223 @@ import {
   View,
 } from "react-native";
 
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-
 import { auth, db } from "../firebase/firebaseConfig";
+
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+};
+
+type Transaction = {
+  id: string;
+  date: string;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  litres: number;
+  amount: number;
+  pricePerLitre?: number;
+};
 
 export default function AddTransaction() {
   const router = useRouter();
 
+  // Form states
   const [date, setDate] = useState("");
   const [location, setLocation] = useState("");
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
+
   const [litres, setLitres] = useState("");
   const [amount, setAmount] = useState("");
-  const [loading, setLoading] = useState(false);
 
+  const [loading, setLoading] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+
+  // Picker and map states
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+
+  // Saved transactions
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+
+  // Format date as YYYY-MM-DD
+  const formatDate = (value: Date) => {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  // Select date
+  const handleDateSelect = (value: Date) => {
+    setSelectedDate(value);
+    setDate(formatDate(value));
+    setShowDatePicker(false);
+  };
+
+  // Get current GPS location automatically
+  const handleLocationPress = async () => {
+    try {
+      setLocationLoading(true);
+
+      const permission =
+        await Location.requestForegroundPermissionsAsync();
+
+      if (permission.status !== "granted") {
+        Alert.alert(
+          "Location Permission",
+          "Please allow location access to get your current location."
+        );
+        return;
+      }
+
+      const current = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const point: Coordinates = {
+        latitude: current.coords.latitude,
+        longitude: current.coords.longitude,
+      };
+
+      setCoordinates(point);
+
+      setLocation(
+        `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
+      );
+
+      setShowMap(true);
+    } catch (error) {
+      console.error("Location error:", error);
+
+      Alert.alert(
+        "Location Error",
+        "Unable to get your current location. Please try again."
+      );
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  // Select map location
+  const handleMapSelect = (point: Coordinates) => {
+    setCoordinates(point);
+
+    setLocation(
+      `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
+    );
+
+    setShowMap(false);
+  };
+
+  // Clean numeric input
+  const cleanNumber = (value: string) => {
+    const cleaned = value.replace(/[^0-9.]/g, "");
+    const parts = cleaned.split(".");
+
+    if (parts.length > 2) {
+      return parts[0] + "." + parts.slice(1).join("");
+    }
+
+    return cleaned;
+  };
+
+  // Validate positive numbers with up to two decimal places
+  const validateNumber = (value: string) => {
+    return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0;
+  };
+
+  // Load transactions based on authentication state
+  useEffect(() => {
+    let unsubscribeTransactions: (() => void) | undefined;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      unsubscribeTransactions?.();
+      unsubscribeTransactions = undefined;
+
+      if (!user) {
+        setTransactions([]);
+        return;
+      }
+
+      const transactionQuery = query(
+        collection(db, "transactions"),
+        where("userId", "==", user.uid)
+      );
+
+      unsubscribeTransactions = onSnapshot(
+        transactionQuery,
+        (snapshot) => {
+          const savedTransactions: Transaction[] = snapshot.docs.map(
+            (document) => {
+              const data = document.data();
+
+              return {
+                id: document.id,
+                date: data.date ?? "",
+                location: data.location ?? "",
+                latitude: data.latitude,
+                longitude: data.longitude,
+                litres: Number(data.litres ?? 0),
+                amount: Number(data.amount ?? 0),
+                pricePerLitre:
+                  data.pricePerLitre != null
+                    ? Number(data.pricePerLitre)
+                    : undefined,
+              };
+            }
+          );
+
+          savedTransactions.sort((a, b) =>
+            b.date.localeCompare(a.date)
+          );
+
+          setTransactions(savedTransactions);
+
+          console.log("Transactions loaded:", savedTransactions);
+        },
+        (error) => {
+          console.error("Transaction loading error:", error);
+
+          Alert.alert(
+            "Error",
+            "Unable to load saved transactions. Please check your connection."
+          );
+        }
+      );
+    });
+
+    // Cleanup listeners
+    return () => {
+      unsubscribeTransactions?.();
+      unsubscribeAuth();
+    };
+  }, []);
+
+  // Save transaction
   const addTransaction = async () => {
-    if (!date || !location || !litres || !amount) {
-      Alert.alert("Missing information", "Please fill all fields.");
+    if (!date || !location || !coordinates || !litres || !amount) {
+      Alert.alert("Missing information", "Please complete all fields.");
+      return;
+    }
+
+    if (!validateNumber(amount)) {
+      Alert.alert(
+        "Invalid amount",
+        "Enter a valid positive amount with up to two decimal places."
+      );
       return;
     }
 
     const user = auth.currentUser;
 
     if (!user) {
-      Alert.alert("Not logged in", "Please login before adding a transaction.");
+      Alert.alert(
+        "Not logged in",
+        "Please login before adding a transaction."
+      );
       return;
     }
 
@@ -47,23 +255,27 @@ export default function AddTransaction() {
         userId: user.uid,
         date,
         location,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
         litres: Number(litres),
         amount: Number(amount),
         createdAt: serverTimestamp(),
       });
 
-      Alert.alert("Success", "Transaction added successfully.", [
-        {
-          text: "OK",
-          onPress: () => {
-            router.replace("/transaction-history");
-          },
-        },
-      ]);
-    } catch (error) {
-      console.log("Error adding transaction:", error);
+      // Clear form after successful save
+      setDate("");
+      setLocation("");
+      setCoordinates(null);
+      setLitres("");
+      setAmount("");
 
-      Alert.alert("Error", "Failed to add transaction.");
+      setSelectedDate(new Date());
+
+      Alert.alert("Success", "Transaction added successfully.");
+    } catch (error) {
+      console.error("Error adding transaction:", error);
+
+      Alert.alert("Error", "Failed to add transaction. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -78,12 +290,14 @@ export default function AddTransaction() {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={38} color="white" />
-          </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={28} color="#FFFFFF" />
+        </TouchableOpacity>
 
+        <View style={styles.header}>
           <Text style={styles.title}>Add Transaction</Text>
 
           <TouchableOpacity
@@ -91,48 +305,67 @@ export default function AddTransaction() {
             onPress={addTransaction}
             disabled={loading}
           >
-            <Text style={styles.saveText}>{loading ? "..." : "Save"}</Text>
+            <Text style={styles.saveText}>
+              {loading ? "Saving..." : "Save"}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Form Card */}
+        {/* Transaction form */}
         <View style={styles.card}>
           {/* Date */}
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.input}
-              placeholder="Date"
-              placeholderTextColor="white"
-              value={date}
-              onChangeText={setDate}
-            />
+          <TouchableOpacity
+            style={styles.inputContainer}
+            onPress={() => setShowDatePicker(true)}
+            disabled={loading}
+          >
+            <Text style={styles.input}>
+              {date || "Select Date"}
+            </Text>
 
             <Ionicons name="calendar-outline" size={30} color="white" />
-          </View>
+          </TouchableOpacity>
+
+          <TransactionDatePicker
+            visible={showDatePicker}
+            value={selectedDate}
+            onChange={handleDateSelect}
+            onClose={() => setShowDatePicker(false)}
+          />
 
           {/* Location */}
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.input}
-              placeholder="Location"
-              placeholderTextColor="white"
-              value={location}
-              onChangeText={setLocation}
-            />
+          <TouchableOpacity
+            style={styles.inputContainer}
+            onPress={handleLocationPress}
+            disabled={loading || locationLoading}
+          >
+            <Text style={styles.input} numberOfLines={1}>
+              {locationLoading
+                ? "Getting current location..."
+                : location || "Select Fuel Station Location"}
+            </Text>
 
             <Ionicons name="location" size={30} color="white" />
-          </View>
+          </TouchableOpacity>
 
-          {/* Litres + Amount */}
+          <TransactionMap
+            visible={showMap}
+            coordinates={coordinates}
+            onSelect={handleMapSelect}
+            onClose={() => setShowMap(false)}
+          />
+
+          {/* Litres and Amount */}
           <View style={styles.row}>
             <View style={[styles.smallInputContainer, { marginRight: 15 }]}>
               <TextInput
                 style={styles.smallInput}
-                placeholder="Quota"
+                placeholder="Litres"
                 placeholderTextColor="white"
                 keyboardType="decimal-pad"
                 value={litres}
-                onChangeText={setLitres}
+                onChangeText={(value) => setLitres(cleanNumber(value))}
+                editable={!loading}
               />
 
               <Text style={styles.unit}>L</Text>
@@ -143,33 +376,56 @@ export default function AddTransaction() {
 
               <TextInput
                 style={styles.amountInput}
-                placeholder=""
+                placeholder="Amount"
                 placeholderTextColor="white"
                 keyboardType="decimal-pad"
                 value={amount}
-                onChangeText={setAmount}
+                onChangeText={(value) => setAmount(cleanNumber(value))}
+                editable={!loading}
               />
             </View>
           </View>
 
-          {/* Add button */}
-          <TouchableOpacity style={styles.addButton} onPress={addTransaction}>
+          {/* Add Button */}
+          <TouchableOpacity
+            style={[styles.addButton, loading && { opacity: 0.6 }]}
+            onPress={addTransaction}
+            disabled={loading}
+          >
             <Ionicons name="add" size={30} color="white" />
 
-            <Text style={styles.addText}>Add</Text>
+            <Text style={styles.addText}>
+              {loading ? "Adding..." : "Add"}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Example / Existing Transaction */}
-        {/* <View style={styles.preview}>
-          <Text style={styles.previewDate}>20 Aug 2026</Text>
+        {/* Saved Transactions */}
+        <View style={styles.transactionList}>
+          {transactions.map((item) => (
+            <View key={item.id} style={styles.transactionItem}>
+              <Text style={styles.transactionDate}>{item.date}</Text>
 
-          <Text style={styles.previewLocation}>Lanka Filling Station</Text>
+              <Text style={styles.transactionLocation}>
+                {item.location}
+              </Text>
 
-          <Text style={styles.previewText}>3.00 L</Text>
+              <Text style={styles.transactionDetails}>
+                {item.litres.toFixed(2)} L
+              </Text>
 
-          <Text style={styles.previewText}>Rs. 1200.00</Text>
-        </View> */}
+              <Text style={styles.transactionAmount}>
+                Rs. {item.amount.toFixed(2)}
+              </Text>
+            </View>
+          ))}
+
+          {transactions.length === 0 && (
+            <Text style={styles.emptyTransactions}>
+              No transactions added yet.
+            </Text>
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -198,6 +454,7 @@ const styles = StyleSheet.create({
     color: "white",
     fontSize: 25,
     fontWeight: "800",
+    marginTop: 30,
   },
 
   saveButton: {
@@ -209,7 +466,7 @@ const styles = StyleSheet.create({
 
   saveText: {
     color: "#a80000",
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "800",
   },
 
@@ -219,15 +476,13 @@ const styles = StyleSheet.create({
     marginTop: 70,
     borderRadius: 15,
     padding: 15,
-    paddingBottom: 15,
   },
 
   inputContainer: {
-    height: 45,
+    height: 50,
     backgroundColor: "#d90000",
     borderRadius: 25,
     marginBottom: 15,
-
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
@@ -236,7 +491,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     color: "white",
-    fontSize: 24,
+    fontSize: 19,
   },
 
   row: {
@@ -248,44 +503,43 @@ const styles = StyleSheet.create({
     height: 55,
     backgroundColor: "#d90000",
     borderRadius: 25,
-
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 15,
+    paddingHorizontal: 12,
   },
 
   smallInput: {
     flex: 1,
     color: "white",
-    fontSize: 26,
+    fontSize: 20,
+    minWidth: 0,
   },
 
   unit: {
     color: "white",
-    fontSize: 22,
+    fontSize: 20,
   },
 
   rupee: {
     color: "white",
-    fontSize: 22,
-    marginRight: 8,
+    fontSize: 18,
+    marginRight: 5,
   },
 
   amountInput: {
     flex: 1,
     color: "white",
-    fontSize: 22,
+    fontSize: 18,
+    minWidth: 0,
   },
 
   addButton: {
     backgroundColor: "#d90000",
     alignSelf: "flex-end",
     marginTop: 20,
-
     paddingHorizontal: 18,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: 25,
-
     flexDirection: "row",
     alignItems: "center",
   },
@@ -296,33 +550,56 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  preview: {
-    marginHorizontal: 65,
-    marginTop: 45,
-    paddingTop: 10,
+  transactionList: {
+    marginHorizontal: 26,
+    marginTop: 20,
     paddingBottom: 20,
+  },
 
+  transactionItem: {
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "white",
-  },
-
-  previewDate: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "800",
+    borderColor: "rgba(255,255,255,0.6)",
+    paddingVertical: 8,
     marginBottom: 5,
   },
 
-  previewLocation: {
+  transactionDate: {
     color: "white",
-    fontSize: 18,
-    marginBottom: 5,
+    fontSize: 13,
+    fontWeight: "bold",
   },
 
-  previewText: {
+  transactionLocation: {
     color: "white",
-    fontSize: 18,
-    marginTop: 3,
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  transactionDetails: {
+    color: "white",
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  transactionAmount: {
+    color: "white",
+    fontSize: 13,
+    marginTop: 2,
+  },
+
+  emptyTransactions: {
+    color: "white",
+    textAlign: "center",
+    marginTop: 15,
+  },
+
+  backBtn: {
+    position: "absolute",
+    left: 20,
+  },
+
+  backButton: {
+    padding: 5,
   },
 });
