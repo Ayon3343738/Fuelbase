@@ -14,7 +14,6 @@ import {
 } from "react-native";
 import { app } from "../firebase/firebaseConfig";
 import { useNic } from "../hooks/use-nic";
-
 export const db = getFirestore(app);
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];

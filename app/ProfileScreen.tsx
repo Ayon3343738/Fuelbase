@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -180,7 +180,19 @@ export default function ProfileScreen() {
       setUploadingQR(false);
     }
   };
+  const getNextSaturday = (from: Date = new Date()): Date => {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const daysUntil: number = (6 - d.getDay() + 7) % 7; // 0 when today is Saturday
+    d.setDate(d.getDate() + daysUntil);
+    return d;
+  };
 
+  const formatDate = (d: Date): string =>
+    d.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
@@ -311,7 +323,10 @@ export default function ProfileScreen() {
         <View style={styles.infoRow}>
           <Text style={styles.label}>Valid Until</Text>
 
-          <Text style={styles.infoValue}>{user.validUntil || "-"}</Text>
+          <Text style={styles.infoValue}>
+            {" "}
+            {user.validUntil || formatDate(getNextSaturday())}
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
