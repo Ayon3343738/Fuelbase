@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
@@ -8,7 +9,6 @@ import {
   query,
   serverTimestamp,
   where,
-  
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import TransactionDatePicker from "../components/TransactionDatePicker";
@@ -42,6 +42,7 @@ type Transaction = {
   litres: number;
   amount: number;
   pricePerLitre?: number;
+  createdAt?: number;
 };
 
 export default function AddTransaction() {
@@ -86,7 +87,7 @@ export default function AddTransaction() {
     setCoordinates(point);
 
     setLocation(
-      placeName ||
+      placeName?.trim() ||
         `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`,
     );
   };
@@ -113,7 +114,6 @@ export default function AddTransaction() {
     let unsubscribeTransactions: (() => void) | undefined;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      // Stop previous listener when authentication changes
       unsubscribeTransactions?.();
       unsubscribeTransactions = undefined;
 
@@ -146,15 +146,17 @@ export default function AddTransaction() {
                   data.pricePerLitre != null
                     ? Number(data.pricePerLitre)
                     : undefined,
+                createdAt: data.createdAt?.toMillis?.() ?? 0,
               };
             },
           );
 
-          savedTransactions.sort((a, b) => b.date.localeCompare(a.date));
+          // Show newest saved transaction first
+          savedTransactions.sort(
+            (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0),
+          );
 
           setTransactions(savedTransactions);
-
-          console.log("Transactions loaded:", savedTransactions);
         },
         (error) => {
           console.error("Transaction loading error:", error);
@@ -167,7 +169,6 @@ export default function AddTransaction() {
       );
     });
 
-    // Cleanup listeners
     return () => {
       unsubscribeTransactions?.();
       unsubscribeAuth();
@@ -176,7 +177,9 @@ export default function AddTransaction() {
 
   // Save transaction
   const addTransaction = async () => {
-    if (!date || !location || !coordinates || !litres || !amount) {
+    const locationToSave = location.trim();
+
+    if (!date || !locationToSave || !coordinates || !litres || !amount) {
       Alert.alert("Missing information", "Please complete all fields.");
       return;
     }
@@ -202,7 +205,7 @@ export default function AddTransaction() {
       await addDoc(collection(db, "transactions"), {
         userId: user.uid,
         date,
-        location,
+        location: locationToSave,
         latitude: coordinates.latitude,
         longitude: coordinates.longitude,
         litres: Number(litres),
@@ -220,8 +223,6 @@ export default function AddTransaction() {
       setSelectedDate(new Date());
 
       Alert.alert("Success", "Transaction added successfully.");
-
-      // Firestore listener automatically updates the transaction list.
     } catch (error) {
       console.error("Error adding transaction:", error);
 
@@ -246,6 +247,7 @@ export default function AddTransaction() {
         >
           <Ionicons name="arrow-back" size={28} color="#FFFFFF" />
         </TouchableOpacity>
+
         <View style={styles.header}>
           <Text style={styles.title}>Add Transaction</Text>
 
@@ -339,7 +341,9 @@ export default function AddTransaction() {
           >
             <Ionicons name="add" size={30} color="white" />
 
-            <Text style={styles.addText}>{loading ? "Adding..." : "Add"}</Text>
+            <Text style={styles.addText}>
+              {loading ? "Adding..." : "Add"}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -349,7 +353,9 @@ export default function AddTransaction() {
             <View key={item.id} style={styles.transactionItem}>
               <Text style={styles.transactionDate}>{item.date}</Text>
 
-              <Text style={styles.transactionLocation}>{item.location}</Text>
+              <Text style={styles.transactionLocation}>
+                {item.location}
+              </Text>
 
               <Text style={styles.transactionDetails}>
                 {item.litres.toFixed(2)} L
@@ -491,7 +497,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  // Transaction list styles
   transactionList: {
     marginHorizontal: 26,
     marginTop: 20,
@@ -540,6 +545,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
   },
+
   backButton: {
     padding: 5,
   },
