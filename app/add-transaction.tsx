@@ -1,4 +1,3 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
@@ -9,10 +8,9 @@ import {
   query,
   serverTimestamp,
   where,
+  
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import * as Location from "expo-location";
-
 import TransactionDatePicker from "../components/TransactionDatePicker";
 import TransactionMap from "../components/TransactionMap";
 
@@ -58,7 +56,6 @@ export default function AddTransaction() {
   const [amount, setAmount] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [locationLoading, setLocationLoading] = useState(false);
 
   // Picker and map states
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -84,59 +81,14 @@ export default function AddTransaction() {
     setShowDatePicker(false);
   };
 
-  // Get current GPS location automatically
-  const handleLocationPress = async () => {
-    try {
-      setLocationLoading(true);
-
-      const permission =
-        await Location.requestForegroundPermissionsAsync();
-
-      if (permission.status !== "granted") {
-        Alert.alert(
-          "Location Permission",
-          "Please allow location access to get your current location."
-        );
-        return;
-      }
-
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const point: Coordinates = {
-        latitude: current.coords.latitude,
-        longitude: current.coords.longitude,
-      };
-
-      setCoordinates(point);
-
-      setLocation(
-        `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
-      );
-
-      setShowMap(true);
-    } catch (error) {
-      console.error("Location error:", error);
-
-      Alert.alert(
-        "Location Error",
-        "Unable to get your current location. Please try again."
-      );
-    } finally {
-      setLocationLoading(false);
-    }
-  };
-
   // Select map location
-  const handleMapSelect = (point: Coordinates) => {
+  const handleMapSelect = (point: Coordinates, placeName?: string) => {
     setCoordinates(point);
 
     setLocation(
-      `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
+      placeName ||
+        `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`,
     );
-
-    setShowMap(false);
   };
 
   // Clean numeric input
@@ -161,6 +113,7 @@ export default function AddTransaction() {
     let unsubscribeTransactions: (() => void) | undefined;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      // Stop previous listener when authentication changes
       unsubscribeTransactions?.();
       unsubscribeTransactions = undefined;
 
@@ -171,7 +124,7 @@ export default function AddTransaction() {
 
       const transactionQuery = query(
         collection(db, "transactions"),
-        where("userId", "==", user.uid)
+        where("userId", "==", user.uid),
       );
 
       unsubscribeTransactions = onSnapshot(
@@ -194,12 +147,10 @@ export default function AddTransaction() {
                     ? Number(data.pricePerLitre)
                     : undefined,
               };
-            }
+            },
           );
 
-          savedTransactions.sort((a, b) =>
-            b.date.localeCompare(a.date)
-          );
+          savedTransactions.sort((a, b) => b.date.localeCompare(a.date));
 
           setTransactions(savedTransactions);
 
@@ -210,9 +161,9 @@ export default function AddTransaction() {
 
           Alert.alert(
             "Error",
-            "Unable to load saved transactions. Please check your connection."
+            "Unable to load saved transactions. Please check your connection.",
           );
-        }
+        },
       );
     });
 
@@ -233,7 +184,7 @@ export default function AddTransaction() {
     if (!validateNumber(amount)) {
       Alert.alert(
         "Invalid amount",
-        "Enter a valid positive amount with up to two decimal places."
+        "Enter a valid positive amount with up to two decimal places.",
       );
       return;
     }
@@ -241,10 +192,7 @@ export default function AddTransaction() {
     const user = auth.currentUser;
 
     if (!user) {
-      Alert.alert(
-        "Not logged in",
-        "Please login before adding a transaction."
-      );
+      Alert.alert("Not logged in", "Please login before adding a transaction.");
       return;
     }
 
@@ -272,6 +220,8 @@ export default function AddTransaction() {
       setSelectedDate(new Date());
 
       Alert.alert("Success", "Transaction added successfully.");
+
+      // Firestore listener automatically updates the transaction list.
     } catch (error) {
       console.error("Error adding transaction:", error);
 
@@ -296,7 +246,6 @@ export default function AddTransaction() {
         >
           <Ionicons name="arrow-back" size={28} color="#FFFFFF" />
         </TouchableOpacity>
-
         <View style={styles.header}>
           <Text style={styles.title}>Add Transaction</Text>
 
@@ -319,9 +268,7 @@ export default function AddTransaction() {
             onPress={() => setShowDatePicker(true)}
             disabled={loading}
           >
-            <Text style={styles.input}>
-              {date || "Select Date"}
-            </Text>
+            <Text style={styles.input}>{date || "Select Date"}</Text>
 
             <Ionicons name="calendar-outline" size={30} color="white" />
           </TouchableOpacity>
@@ -336,13 +283,11 @@ export default function AddTransaction() {
           {/* Location */}
           <TouchableOpacity
             style={styles.inputContainer}
-            onPress={handleLocationPress}
-            disabled={loading || locationLoading}
+            onPress={() => setShowMap(true)}
+            disabled={loading}
           >
             <Text style={styles.input} numberOfLines={1}>
-              {locationLoading
-                ? "Getting current location..."
-                : location || "Select Fuel Station Location"}
+              {location || "Select Fuel Station Location"}
             </Text>
 
             <Ionicons name="location" size={30} color="white" />
@@ -394,9 +339,7 @@ export default function AddTransaction() {
           >
             <Ionicons name="add" size={30} color="white" />
 
-            <Text style={styles.addText}>
-              {loading ? "Adding..." : "Add"}
-            </Text>
+            <Text style={styles.addText}>{loading ? "Adding..." : "Add"}</Text>
           </TouchableOpacity>
         </View>
 
@@ -406,9 +349,7 @@ export default function AddTransaction() {
             <View key={item.id} style={styles.transactionItem}>
               <Text style={styles.transactionDate}>{item.date}</Text>
 
-              <Text style={styles.transactionLocation}>
-                {item.location}
-              </Text>
+              <Text style={styles.transactionLocation}>{item.location}</Text>
 
               <Text style={styles.transactionDetails}>
                 {item.litres.toFixed(2)} L
@@ -550,6 +491,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
+  // Transaction list styles
   transactionList: {
     marginHorizontal: 26,
     marginTop: 20,
@@ -598,7 +540,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
   },
-
   backButton: {
     padding: 5,
   },
