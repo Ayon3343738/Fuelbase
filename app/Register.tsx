@@ -75,6 +75,16 @@ export default function Register() {
   const [qrImage, setQrImage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const uriToBlob = (uri: string): Promise<Blob> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.onload = () => resolve(xhr.response as Blob);
+      xhr.onerror = () =>
+        reject(new Error("Could not read the selected QR image."));
+      xhr.responseType = "blob";
+      xhr.open("GET", uri, true);
+      xhr.send(null);
+    });
   // Select the QR image from the device gallery
   const pickImage = async () => {
     try {
@@ -117,13 +127,7 @@ export default function Register() {
     let blob: Blob | undefined;
 
     try {
-      const response = await fetch(imageUri);
-
-      if (!response.ok) {
-        throw new Error("Could not read the selected QR image.");
-      }
-
-      blob = await response.blob();
+      blob = await uriToBlob(imageUri);
 
       const imageRef = ref(storage, `qrImages/${nicValue}/${Date.now()}.jpg`);
 
@@ -131,17 +135,10 @@ export default function Register() {
         contentType: blob.type || "image/jpeg",
       });
 
-      const downloadURL = await getDownloadURL(imageRef);
-
-      return downloadURL;
+      return await getDownloadURL(imageRef);
     } finally {
-      // Release the blob when supported by the runtime.
-      if (
-        blob &&
-        "close" in blob &&
-        typeof (blob as Blob & { close?: () => void }).close === "function"
-      ) {
-        (blob as Blob & { close: () => void }).close();
+      if (blob && typeof (blob as any).close === "function") {
+        (blob as any).close();
       }
     }
   };

@@ -5,7 +5,7 @@ import {
   getReactNativePersistence,
   initializeAuth,
 } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { Platform } from "react-native";
 
@@ -30,7 +30,17 @@ if (Platform.OS === "web" || !isNew) {
   });
 }
 
-const db = getFirestore(app);
+// Force long polling on native; keep default on web.
+// If Firestore was already initialized (e.g. fast refresh), reuse it.
+let db;
+try {
+  db = initializeFirestore(app, {
+    experimentalForceLongPolling: true,
+  });
+} catch {
+  db = getFirestore(app);
+}
+
 const storage = getStorage(app);
 
 export { app, auth, db, storage };

@@ -33,6 +33,21 @@ const WHITE = "#FFFFFF";
 const DARK_RED = "#B80000";
 
 // --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
+
+// Read a local image URI as a Blob (fetch().blob() is unreliable in React Native)
+const uriToBlob = (uri: string): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.onload = () => resolve(xhr.response as Blob);
+    xhr.onerror = () => reject(new Error("Could not read the selected image."));
+    xhr.responseType = "blob";
+    xhr.open("GET", uri, true);
+    xhr.send(null);
+  });
+
+// --------------------------------------------------
 // USER TYPE
 // --------------------------------------------------
 
@@ -68,6 +83,7 @@ export default function ProfileScreen() {
   const [user, setUser] = useState<RegisteredUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploadingQR, setUploadingQR] = useState(false);
+  const [sharedQuota, setSharedQuota] = useState<number | null>(null);
 
   // --------------------------------------------------
   // LOAD USER FROM FIRESTORE
@@ -105,6 +121,33 @@ export default function ProfileScreen() {
   }, [userId]);
 
   // --------------------------------------------------
+  // LOAD SHARED QUOTA (SET BY ADMIN) FROM FIRESTORE
+  // --------------------------------------------------
+
+  useEffect(() => {
+    const vehicleType = user?.vehicleType?.trim();
+
+    if (!vehicleType) {
+      setSharedQuota(null);
+      return;
+    }
+
+    const unsubscribe = onSnapshot(
+      doc(db, "fuelQuotaSettings", vehicleType),
+      (snap) => {
+        const value = snap.exists() ? Number(snap.data().quotaLiters) : NaN;
+        setSharedQuota(Number.isFinite(value) && value >= 0 ? value : null);
+      },
+      (error) => {
+        console.error("Failed to load fuel quota:", error);
+        setSharedQuota(null);
+      },
+    );
+
+    return () => unsubscribe();
+  }, [user?.vehicleType]);
+
+  // --------------------------------------------------
   // UPLOAD QR IMAGE TO FIREBASE
   // --------------------------------------------------
 
@@ -129,7 +172,7 @@ export default function ProfileScreen() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         quality: 0.8,
       });
@@ -142,8 +185,8 @@ export default function ProfileScreen() {
 
       const selectedImage = result.assets[0];
 
-      const response = await fetch(selectedImage.uri);
-      const blob = await response.blob();
+      const blob = await uriToBlob(selectedImage.uri);
+      console.log("QR blob size:", blob.size);
 
       const fileName = `qr_${Date.now()}.jpg`;
 
@@ -166,7 +209,6 @@ export default function ProfileScreen() {
       });
 
       console.log("Step 3 successful: Firestore updated.");
-      //
 
       Alert.alert("Success", "Your QR code was uploaded successfully.");
     } catch (error) {
@@ -180,6 +222,7 @@ export default function ProfileScreen() {
       setUploadingQR(false);
     }
   };
+
   const getNextSaturday = (from: Date = new Date()): Date => {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
     const daysUntil: number = (6 - d.getDay() + 7) % 7; // 0 when today is Saturday
@@ -193,6 +236,11 @@ export default function ProfileScreen() {
       month: "short",
       year: "numeric",
     });
+
+  // --------------------------------------------------
+  // LOADING
+  // --------------------------------------------------
+
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
@@ -233,10 +281,13 @@ export default function ProfileScreen() {
   }
 
   // --------------------------------------------------
-  // QR IMAGE URL
+  // QR IMAGE URL + QUOTA TO DISPLAY
   // --------------------------------------------------
 
   const qrImageUri = user.qrImageUrl || user.qrImage || "";
+
+  // Admin-set quota wins; fall back to the value saved at registration
+  const displayQuota = sharedQuota ?? Number(user.remainingQuota ?? 0);
 
   // --------------------------------------------------
   // PROFILE UI
@@ -285,6 +336,13 @@ export default function ProfileScreen() {
                 source={{ uri: qrImageUri }}
                 style={styles.qrImage}
                 resizeMode="contain"
+                onError={(e) =>
+                  console.log(
+                    "QR image load error:",
+                    e.nativeEvent.error,
+                    qrImageUri,
+                  )
+                }
               />
 
               <View style={styles.editQRIcon}>
@@ -313,9 +371,7 @@ export default function ProfileScreen() {
         <View style={styles.infoRow}>
           <Text style={styles.label}>Available Quota</Text>
 
-          <Text style={styles.infoValue}>
-            {Number(user.remainingQuota ?? 0).toFixed(2)} L
-          </Text>
+          <Text style={styles.infoValue}>{displayQuota.toFixed(2)} L</Text>
         </View>
 
         {/* VALID UNTIL */}
