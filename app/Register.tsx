@@ -1,13 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-<<<<<<< HEAD
-import React, { useState } from "react";
-import {
-  Alert,
-  Image,
-  SafeAreaView,
-=======
 import { useState } from "react";
 
 import { doc, getDoc, getFirestore, writeBatch } from "firebase/firestore";
@@ -18,7 +11,6 @@ import {
   Alert,
   Image,
   Pressable,
->>>>>>> Ayon
   ScrollView,
   StyleSheet,
   Text,
@@ -27,17 +19,11 @@ import {
   View,
 } from "react-native";
 
-<<<<<<< HEAD
-import { doc, getDoc, getFirestore, setDoc } from "firebase/firestore";
-=======
 import { SafeAreaView } from "react-native-safe-area-context";
->>>>>>> Ayon
 
 import { app } from "../firebase/firebaseConfig";
 
 const db = getFirestore(app);
-<<<<<<< HEAD
-=======
 const storage = getStorage(app);
 
 const QUOTA_BY_VEHICLE_TYPE: Record<string, number> = {
@@ -76,7 +62,6 @@ function InfoHint({ message }: { message: string }) {
     </View>
   );
 }
->>>>>>> Ayon
 
 export default function Register() {
   const router = useRouter();
@@ -87,34 +72,6 @@ export default function Register() {
   const [vehicleType, setVehicleType] = useState("");
   const [phone, setPhone] = useState("");
   const [fuelType, setFuelType] = useState("");
-<<<<<<< HEAD
-  const [qrImage, setQrImge] = useState("");
-
-  const pickImage = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-
-    if (!permission.granted) {
-      Alert.alert("Permission good");
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 1,
-    });
-    if (!result.canceled) {
-      setQrImge(result.assets[0].uri);
-    }
-  };
-
-  const registerUser = async () => {
-    if (
-      !ownerName ||
-      !nic ||
-      !phone ||
-      !vehicleNumber ||
-=======
   const [qrImage, setQrImage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -200,37 +157,10 @@ export default function Register() {
       !cleanNic ||
       !cleanPhone ||
       !cleanVehicleNumber ||
->>>>>>> Ayon
       !vehicleType ||
       !fuelType ||
       !qrImage
     ) {
-<<<<<<< HEAD
-      Alert.alert("Please fill the fields");
-      return;
-    }
-
-    const nicRegex = /^(\d{9}[VvXx]|\d{12})$/;
-
-    if (!nicRegex.test(nic.trim())) {
-      Alert.alert("Invalid NIC");
-      return;
-    }
-
-    const phoneRegex = /07\d{8}$/;
-
-    if (!phoneRegex.test(phone)) {
-      Alert.alert("Invalid Phone number");
-      return;
-    }
-
-    // Phone number - exactly 10 digits
-    const vehicleRegex = /^[A-Z0-9 -]{4,9}$/;
-
-    if (!vehicleRegex.test(vehicleNumber.trim())) {
-      Alert.alert(
-        "Invalid Vehicle Number",
-=======
       Alert.alert(
         "Missing information",
         "Please fill in all fields and select the QR image.",
@@ -273,43 +203,11 @@ export default function Register() {
     if (!vehicleRegex.test(cleanVehicleNumber)) {
       Alert.alert(
         "Invalid vehicle number",
->>>>>>> Ayon
         "Vehicle number must be 4 to 9 characters and can contain letters, numbers, spaces, and hyphens (-).",
       );
       return;
     }
 
-<<<<<<< HEAD
-    // Vehicle number - 5 to 7 characters
-
-    try {
-      if ((await getDoc(doc(db, "nicIndex", nic))).exists()) {
-        return Alert.alert("Error", "Nic issue");
-      }
-
-      if ((await getDoc(doc(db, "phoneIndex", phone))).exists()) {
-        return Alert.alert("Error", "phone number issue");
-      }
-
-      if ((await getDoc(doc(db, "vehicleIndex", vehicleNumber))).exists()) {
-        return Alert.alert("Error", "Vehicel number issue");
-      }
-
-      await setDoc(doc(db, "users", nic), {
-        ownerName,
-        nic,
-        phone,
-        vehicleNumber,
-        vehicleType: vehicleType,
-        fuelType,
-        qrImage,
-        createdAt: new Date(),
-      });
-
-      await setDoc(doc(db, "nicIndex", nic), { exist: true });
-      await setDoc(doc(db, "phoneIndex", phone), { exist: true });
-      await setDoc(doc(db, "vehicleIndex", vehicleNumber), { exist: true });
-=======
     setLoading(true);
 
     try {
@@ -375,16 +273,11 @@ export default function Register() {
       batch.set(doc(db, "vehicleIndex", cleanVehicleNumber), { exist: true });
 
       await batch.commit();
->>>>>>> Ayon
 
       Alert.alert("Registration okay");
       router.push("/Login");
     } catch (error) {
       console.log(error);
-<<<<<<< HEAD
-      Alert.alert("something wrong");
-      Alert.alert("Firestore Error", JSON.stringify(error));
-=======
 
       Alert.alert(
         "Registration failed",
@@ -392,7 +285,6 @@ export default function Register() {
       );
     } finally {
       setLoading(false);
->>>>>>> Ayon
     }
   };
 
@@ -402,10 +294,7 @@ export default function Register() {
         contentContainerStyle={styles.innerContainer}
         showsVerticalScrollIndicator={false}
       >
-<<<<<<< HEAD
-=======
         {/* Back button */}
->>>>>>> Ayon
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
@@ -420,50 +309,6 @@ export default function Register() {
 
         <Text style={styles.title}>Vehicle Registration....</Text>
 
-<<<<<<< HEAD
-        <TextInput
-          placeholder="Owners name"
-          style={styles.input}
-          placeholderTextColor={"#808080"}
-          value={ownerName}
-          onChangeText={(text) => setOwnerName(text.replace(/[^A-Za-z ]/g, ""))}
-        />
-
-        <TextInput
-          placeholder="NIC number"
-          style={styles.input}
-          placeholderTextColor="#808080"
-          value={nic}
-          autoCapitalize="characters"
-          onChangeText={(text) =>
-            setNic(text.toUpperCase().replace(/[^A-Z0-9]/g, ""))
-          }
-        />
-        <TextInput
-          placeholder="Vehicle number"
-          style={styles.input}
-          placeholderTextColor="#808080"
-          value={vehicleNumber}
-          autoCapitalize="characters"
-          maxLength={9}
-          onChangeText={(text) =>
-            setVehicleNumber(text.toUpperCase().replace(/[^A-Z0-9 -]/g, ""))
-          }
-        />
-
-        <TextInput
-          placeholder="Phone number"
-          keyboardType="phone-pad"
-          style={styles.input}
-          placeholderTextColor={"#808080"}
-          value={phone}
-          onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ""))}
-        />
-
-        {/* vehicel category*/}
-        <View style={styles.fuelRowT}>
-          <Text style={styles.fueltypeT}>Vehicel category</Text>
-=======
         {/* Owner name */}
         <TextInput
           placeholder="Owners name"
@@ -529,15 +374,11 @@ export default function Register() {
 
             <InfoHint message="!!! Please select the correct vehicle category. Your fuel quota is assigned according to this selection. An incorrect selection may affect your quota and tracking data." />
           </View>
->>>>>>> Ayon
 
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Motor Cars")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Motor Cars" && <View style={styles.innerT} />}
@@ -548,10 +389,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Three-Wheelers")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Three-Wheelers" && (
@@ -564,10 +402,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Motorcycles")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Motorcycles" && <View style={styles.innerT} />}
@@ -578,10 +413,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Buses")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Buses" && <View style={styles.innerT} />}
@@ -592,10 +424,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Vans")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Vans" && <View style={styles.innerT} />}
@@ -606,10 +435,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Land Vehicles")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Land Vehicles" && (
@@ -622,10 +448,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Motor Lorry")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Motor Lorry" && <View style={styles.innerT} />}
@@ -636,10 +459,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setVehicleType("Special Purpose Vehicles")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {vehicleType === "Special Purpose Vehicles" && (
@@ -650,11 +470,6 @@ export default function Register() {
           </TouchableOpacity>
         </View>
 
-<<<<<<< HEAD
-        {/* Fuel Type */}
-        <View style={styles.fuelRowT}>
-          <Text style={styles.fueltypeT}>Fuel Type</Text>
-=======
         {/* Fuel type */}
         <View style={styles.fuelRowT}>
           <View style={styles.optionHeading}>
@@ -662,15 +477,11 @@ export default function Register() {
 
             <InfoHint message="!!! Please select the correct fuel type for your vehicle: Petrol or Diesel. An incorrect selection may affect your fuel records." />
           </View>
->>>>>>> Ayon
 
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setFuelType("Petrol")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {fuelType === "Petrol" && <View style={styles.innerT} />}
@@ -681,10 +492,7 @@ export default function Register() {
           <TouchableOpacity
             style={styles.rowT}
             onPress={() => setFuelType("Diesel")}
-<<<<<<< HEAD
-=======
             disabled={loading}
->>>>>>> Ayon
           >
             <View style={styles.outerT}>
               {fuelType === "Diesel" && <View style={styles.innerT} />}
@@ -693,21 +501,6 @@ export default function Register() {
           </TouchableOpacity>
         </View>
 
-<<<<<<< HEAD
-        <TouchableOpacity style={styles.imageButton} onPress={pickImage}>
-          {qrImage ? (
-            <Image source={{ uri: qrImage }} style={styles.carImage} />
-          ) : (
-            <>
-              <Ionicons name="image-outline" size={40} color="#666" />
-              <Text>Select The QR </Text>
-            </>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.button2} onPress={registerUser}>
-          <Text style={styles.buttonText}>Register</Text>
-=======
         {/* QR image selection */}
         <View style={styles.qrUploadWrapper}>
           <TouchableOpacity
@@ -748,7 +541,6 @@ export default function Register() {
           ) : (
             <Text style={styles.buttonText}>Register</Text>
           )}
->>>>>>> Ayon
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -806,10 +598,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
     color: "#fff",
-<<<<<<< HEAD
-    marginBottom: 15,
-  },
-=======
     marginBottom: 0,
   },
 
@@ -819,16 +607,12 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
->>>>>>> Ayon
   rowT: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 15,
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   outerT: {
     width: 24,
     height: 24,
@@ -838,29 +622,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   innerT: {
     width: 12,
     height: 12,
     borderRadius: 6,
     backgroundColor: "#FFA500",
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   textRT: {
     color: "#fff",
     fontSize: 18,
     marginLeft: 10,
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   button2: {
     backgroundColor: "#FFA500",
     paddingVertical: 20,
@@ -868,8 +643,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     elevation: 3,
   },
-<<<<<<< HEAD
-=======
 
   buttonDisabled: {
     opacity: 0.7,
@@ -881,54 +654,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
->>>>>>> Ayon
   buttonText: {
     fontSize: 16,
     fontWeight: "bold",
     color: "#8B0000",
     textAlign: "center",
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   backButton: {
     position: "absolute",
     top: 20,
     left: 20,
     zIndex: 100,
   },
-<<<<<<< HEAD
-=======
 
->>>>>>> Ayon
   carImage: {
     width: "100%",
     height: 180,
     borderRadius: 15,
   },
-<<<<<<< HEAD
-  imageButton: {
-    width: "85%",
-=======
 
   imageButton: {
     width: "100%",
->>>>>>> Ayon
     height: 180,
     backgroundColor: "#fff",
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
-<<<<<<< HEAD
-    marginTop: 20,
-    marginBottom: 20,
-  },
-  imagePreivie: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 10,
-=======
     marginTop: 0,
     marginBottom: 0,
     overflow: "hidden",
@@ -1010,6 +762,5 @@ const hintStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 19,
     fontWeight: "500",
->>>>>>> Ayon
   },
 });

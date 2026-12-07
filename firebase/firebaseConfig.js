@@ -1,11 +1,3 @@
-<<<<<<< HEAD
-import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-
-import firebase from "firebase/compat/app";
-import "firebase/compat/auth";
-=======
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
@@ -16,7 +8,6 @@ import {
 import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { Platform } from "react-native";
->>>>>>> Ayon
 
 const firebaseConfig = {
   apiKey: "AIzaSyChqtSAjRXAkTEdichWS-VdcduPQRJT5P0",
@@ -27,20 +18,6 @@ const firebaseConfig = {
   appId: "1:404248340310:web:0d16de02abb007c65498f7",
 };
 
-<<<<<<< HEAD
-// ✅ IMPORTANT: prevent duplicate app initialization
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-
-const db = getFirestore(app);
-const auth = getAuth(app);
-
-export { app, auth, db };
-
-=======
 const isNew = getApps().length === 0;
 const app = isNew ? initializeApp(firebaseConfig) : getApp();
 
@@ -67,4 +44,3 @@ try {
 const storage = getStorage(app);
 
 export { app, auth, db, storage };
->>>>>>> Ayon

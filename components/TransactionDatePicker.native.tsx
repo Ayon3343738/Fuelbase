@@ -21,13 +21,12 @@ export default function TransactionDatePicker({
       mode="date"
       display="default"
       maximumDate={new Date()}
-      onChange={(_, selectedDate) => {
-        onClose();
-
+      onValueChange={(_, selectedDate) => {
         if (selectedDate) {
           onChange(selectedDate);
         }
       }}
+      onDismiss={onClose}
     />
   );
 }
