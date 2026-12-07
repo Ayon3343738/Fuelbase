@@ -8,10 +8,20 @@
     "scheme": "qrapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+<<<<<<< HEAD
     "ios": {
       "supportsTablet": true
     },
     "android": {
+=======
+
+    "ios": {
+      "supportsTablet": true
+    },
+
+    "android": {
+      "package": "com.s92076296.qrApp",
+>>>>>>> Ayon
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -21,10 +31,18 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
+<<<<<<< HEAD
+=======
+
+>>>>>>> Ayon
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
+<<<<<<< HEAD
+=======
+
+>>>>>>> Ayon
     "plugins": [
       "expo-router",
       [
@@ -38,8 +56,22 @@
             "backgroundColor": "#000000"
           }
         }
+<<<<<<< HEAD
       ]
     ],
+=======
+      ],
+      "expo-font",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyBN-68VFiDJRIceU4UIsDR3J1Kvc3B47D8",
+          "iosGoogleMapsApiKey": "AIzaSyBN-68VFiDJRIceU4UIsDR3J1Kvc3B47D8"
+        }
+      ]
+    ],
+
+>>>>>>> Ayon
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

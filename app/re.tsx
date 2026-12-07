@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
+<<<<<<< HEAD
 import React, { useState } from "react";
+=======
+import { useState } from "react";
+>>>>>>> Ayon
 import {
   Alert,
   Image,
@@ -20,6 +24,20 @@ import { app } from "../firebase/firebaseConfig";
 
 const db = getFirestore(app);
 
+<<<<<<< HEAD
+=======
+const QUOTA_BY_VEHICLE_TYPE: Record<string, number> = {
+  "Motor Cars": 20,
+  "Three-Wheelers": 15,
+  Motorcycles: 5,
+  Buses: 200,
+  "Land Vehicles": 40,
+  Van: 40,
+  "Motor lorry": 1,
+  "Special purpose Vehicles": 40,
+};
+
+>>>>>>> Ayon
 export default function Register() {
   const router = useRouter();
 
@@ -30,6 +48,10 @@ export default function Register() {
   const [phone, setPhone] = useState("");
   const [fuelType, setFuelType] = useState("");
   const [qrImage, setQrImge] = useState("");
+<<<<<<< HEAD
+=======
+  const [loading, setLoading] = useState(false);
+>>>>>>> Ayon
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -63,6 +85,19 @@ export default function Register() {
       return;
     }
 
+<<<<<<< HEAD
+=======
+    const assignedQuota = QUOTA_BY_VEHICLE_TYPE[vehicleType];
+
+    if (assignedQuota === undefined) {
+      Alert.alert(
+        "Invalid vehicle category",
+        "Please select a valid vehicle category",
+      );
+      return;
+    }
+
+>>>>>>> Ayon
     const nicRegex = /^(\d{9}[VvXx]|\d{12})$/;
 
     if (!nicRegex.test(nic.trim())) {
@@ -111,6 +146,10 @@ export default function Register() {
         vehicleType: vehicleType,
         fuelType,
         qrImage,
+<<<<<<< HEAD
+=======
+        remainingQuota: assignedQuota,
+>>>>>>> Ayon
         createdAt: new Date(),
       });
 
